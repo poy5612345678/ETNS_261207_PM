@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore'
 /** 관리자 로그인 화면. 앱에 들어가기 전에 보인다 */
 export function LoginPage() {
   const login = useAuthStore((s) => s.login)
+  const shared = useAuthStore((s) => s.shared)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -81,7 +82,9 @@ export function LoginPage() {
 
           <p className="mt-6 flex items-start gap-2 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
-            모든 데이터는 이 브라우저에만 저장됩니다. 로그인 상태는 이 탭을 닫으면 해제됩니다.
+            {shared
+              ? '급여 원본은 이 브라우저에만 저장되고, 설정과 처리 기록(승인·보류·메모)은 로그인한 관리자끼리 공유됩니다. 로그인 상태는 이 탭을 닫으면 해제됩니다.'
+              : '모든 데이터는 이 브라우저에만 저장됩니다. 로그인 상태는 이 탭을 닫으면 해제됩니다.'}
           </p>
         </div>
       </main>

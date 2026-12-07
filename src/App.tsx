@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { Loader2, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { ClearDataButton } from '@/components/common/ClearDataButton'
 import { APP_NAME, Wordmark } from '@/components/common/Wordmark'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -12,6 +12,8 @@ import { UpdatesPage } from '@/features/updates/UpdatesPage'
 import { UploadPage } from '@/features/upload/UploadPage'
 import { pendingConfirmed } from '@/domain/config/updates'
 import { countNewSince } from '@/domain/news'
+import { sessionFingerprint } from '@/domain/sync'
+import { SyncBadge } from '@/components/common/SyncBadge'
 import { NEWS_POLL_MS, useNewsStore } from '@/store/newsStore'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -31,6 +33,16 @@ const NAV: { id: Page; label: string }[] = [
 
 export default function App() {
   const user = useAuthStore((s) => s.user)
+  const checking = useAuthStore((s) => s.checking)
+  const init = useAuthStore((s) => s.init)
+  useEffect(() => { void init() }, [init])
+  if (checking) {
+    return (
+      <p role="status" className="flex min-h-full items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="size-5 animate-spin" aria-hidden /> 로그인 상태를 확인하는 중…
+      </p>
+    )
+  }
   return (
     <TooltipProvider delayDuration={200}>
       {user ? <AppShell user={user} /> : <LoginPage />}
@@ -38,10 +50,16 @@ export default function App() {
   )
 }
 
+/** 저장 위치 안내 문구 */
+function storageNote(shared: boolean) {
+  return shared ? '급여 원본은 이 브라우저에만 · 설정·처리 기록은 공유 저장' : '모든 데이터는 이 브라우저에만 저장됩니다'
+}
+
 function AppShell({ user }: { user: string }) {
   const page = useUiStore((s) => s.page)
   const setPage = useUiStore((s) => s.setPage)
   const logout = useAuthStore((s) => s.logout)
+  const shared = useAuthStore((s) => s.shared)
   const hydrate = useSessionStore((s) => s.hydrate)
   const hydrateReviews = useReviewStore((s) => s.hydrate)
   const reviews = useReviewStore((s) => s.reviews)
@@ -56,6 +74,33 @@ function AppShell({ user }: { user: string }) {
     return st === 'pending' || st === 'reviewing'
   }).length ?? 0
   useEffect(() => { void hydrate(); void hydrateReviews(); void hydrateSettings() }, [hydrate, hydrateReviews, hydrateSettings])
+
+  // 공유 저장소: 지금 급여 대장 쌍의 지문으로 처리 기록을 맞춘다
+  const saved = useSessionStore((s) => s.saved)
+  const reviewsReady = useReviewStore((s) => s.hydrated)
+  const syncRemote = useReviewStore((s) => s.syncRemote)
+  useEffect(() => {
+    if (!reviewsReady) return
+    let alive = true
+    void (async () => {
+      const fp = saved ? await sessionFingerprint(saved.prev, saved.curr, saved.year) : null
+      if (alive) void syncRemote(fp)
+    })()
+    return () => { alive = false }
+  }, [saved, reviewsReady, syncRemote])
+  // 다른 PC의 변경: 30초마다, 탭으로 돌아왔을 때 다시 받는다
+  useEffect(() => {
+    if (!shared) return
+    const pull = () => {
+      if (document.hidden) return
+      const r = useReviewStore.getState()
+      if (r.hydrated && r.sessionFp) void r.syncRemote(r.sessionFp)
+      if (useSettingsStore.getState().hydrated) void useSettingsStore.getState().pullRemote()
+    }
+    const timer = window.setInterval(pull, 30_000)
+    document.addEventListener('visibilitychange', pull)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', pull) }
+  }, [shared])
   // 공식 소식: 처음 한 번, 그 뒤 10분마다, 탭으로 돌아왔을 때 오래됐으면 다시 확인
   const fetchNews = useNewsStore((s) => s.fetchNews)
   const loadSeen = useNewsStore((s) => s.loadSeen)
@@ -112,10 +157,11 @@ function AppShell({ user }: { user: string }) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <p className="hidden items-center gap-1.5 text-muted-foreground lg:flex">
               <ShieldCheck className="size-4 text-brand" aria-hidden />
-              모든 데이터는 이 브라우저에만 저장됩니다
+              {storageNote(shared)}
             </p>
+            {shared && <SyncBadge />}
             <span className="flex items-center gap-1.5"><UserRound className="size-5" aria-hidden /> 관리자 <span className="text-muted-foreground">({user})</span></span>
-            <button type="button" onClick={logout}
+            <button type="button" onClick={() => void logout()}
               className="flex items-center gap-1 rounded-sm font-semibold hover:text-brand focus-visible:outline-2 focus-visible:outline-ring">
               <LogOut className="size-5" aria-hidden /> 로그아웃
             </button>
@@ -134,7 +180,7 @@ function AppShell({ user }: { user: string }) {
         <p className="sr-only" role="status" aria-live="polite">{notice}</p>
         <main id="main" className="min-w-0 flex-1 px-6 py-8 md:px-8 print:p-0">
           <p className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground lg:hidden print:hidden">
-            <ShieldCheck className="size-4 text-brand" aria-hidden /> 모든 데이터는 이 브라우저에만 저장됩니다
+            <ShieldCheck className="size-4 text-brand" aria-hidden /> {storageNote(shared)}
           </p>
           {notice && (
             <p className="mb-6 rounded-md border border-brand-bright/40 bg-accent px-4 py-2 text-sm print:hidden">

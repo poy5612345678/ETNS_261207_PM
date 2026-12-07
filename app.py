@@ -8,6 +8,8 @@
 - 예외: '최근 변동 이슈' 화면을 위해 /api/news 에서 정부 공식 RSS(고용노동부·보건복지부)를
   서버가 대신 읽어 온다. 고정된 주소로 GET만 보내며, 급여·사용자 정보는 어떤 것도 함께 보내지 않는다.
   끄려면 --no-news.
+- 브라우저는 로그인과 설정·처리 기록 공유를 위해 Supabase(*.supabase.co)에 연결한다.
+  급여 원본과 점검 결과는 보내지 않는다.
 - 127.0.0.1에만 열어 같은 네트워크의 다른 컴퓨터에서는 접속할 수 없다.
 
 사용법:
@@ -43,7 +45,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 HOST = "127.0.0.1"
 
-# 외부 주소로는 아무것도 불러오거나 보내지 못하게 막는다 (원칙: 외부 요청 0건)
+# 외부 주소로는 아무것도 불러오거나 보내지 못하게 막는다. 예외: Supabase(설정·처리 기록 공유)
 CSP = "; ".join(
     [
         "default-src 'self'",
@@ -51,7 +53,7 @@ CSP = "; ".join(
         "style-src 'self' 'unsafe-inline'",  # 차트·패널의 style 속성
         "img-src 'self' data: blob:",
         "font-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self' https://*.supabase.co",  # 공유 저장소(설정·처리 기록)
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { supabase } from '@/lib/supabase'
 import { clearAllData } from '@/store/clearAll'
 import { useReviewStore } from '@/store/reviewStore'
 import { useSessionStore } from '@/store/sessionStore'
@@ -56,6 +57,9 @@ export function ClearDataButton({ onDone }: { onDone(message: string): void }) {
               <li>저장한 설정 (기본값으로 돌아감)</li>
             </ul>
             <p className="text-muted-foreground">필요하면 먼저 내보내기 화면에서 엑셀로 받아 두세요. 원본 엑셀 파일은 이 앱에 저장되지 않으므로 영향이 없습니다.</p>
+            {supabase && (
+              <p className="text-muted-foreground">공유 저장소(다른 관리자와 함께 쓰는 설정·처리 기록)는 지우지 않습니다. 같은 급여 대장을 다시 올리고 로그인하면 공유 기록을 다시 받아 옵니다.</p>
+            )}
           </div>
           {error && <p role="alert" className="text-sm text-sev-high">{error}</p>}
           <div className="flex justify-end gap-2">

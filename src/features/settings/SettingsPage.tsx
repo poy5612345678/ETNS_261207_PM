@@ -117,7 +117,7 @@ export function SettingsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-navy">설정</h2>
-          <p className="mt-1 text-sm text-muted-foreground">점검 규칙과 연도별 요율·최저시급을 정합니다. 저장한 설정은 이 브라우저에만 보관되고, 다음 점검부터 적용됩니다.</p>
+          <p className="mt-1 text-sm text-muted-foreground">점검 규칙과 연도별 요율·최저시급을 정합니다. 저장한 설정은 다음 점검부터 적용됩니다.</p>
         </div>
         <Button variant="outline" onClick={() => { draftDefaults(); setAnnounce('기본값을 채웠습니다. 저장해야 적용됩니다.') }}>
           <RotateCcw aria-hidden /> 기본값으로 되돌리기
