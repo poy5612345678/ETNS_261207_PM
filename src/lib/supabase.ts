@@ -24,3 +24,11 @@ export const LOGIN_EMAIL_DOMAIN = 'etners-payroll.local'
 export const toLoginEmail = (id: string) => (id.includes('@') ? id.trim() : `${id.trim()}@${LOGIN_EMAIL_DOMAIN}`)
 export const toLoginId = (email: string | undefined) =>
   email?.endsWith(`@${LOGIN_EMAIL_DOMAIN}`) ? email.slice(0, -LOGIN_EMAIL_DOMAIN.length - 1) : (email ?? '')
+
+/**
+ * 화면에서 입력한 비밀번호 → Supabase에 보내는 비밀번호.
+ * Supabase는 6자 이상만 받으므로 짧은 비밀번호(예: 1234)를 쓰려고 고정 접미사를 붙인다.
+ * 이 접미사는 공개 코드에 있어 보안을 더해 주지 않는다. 실제 강도는 입력한 비밀번호 그대로다.
+ */
+export const AUTH_PASSWORD_SUFFIX = '#etners-payroll'
+export const toAuthPassword = (password: string) => `${password}${AUTH_PASSWORD_SUFFIX}`

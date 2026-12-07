@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { ADMIN_ID, verifyLogin } from '@/domain/auth'
-import { supabase, toLoginEmail, toLoginId } from '@/lib/supabase'
+import { supabase, toAuthPassword, toLoginEmail, toLoginId } from '@/lib/supabase'
 import { useQueueStore } from './queueStore'
 
 // 로그인 상태는 이 탭(sessionStorage)에만 둔다: 새로고침은 유지, 탭·브라우저를 닫으면 로그아웃
@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   async login(id, password) {
     if (!id.trim() || !password) return '아이디와 비밀번호를 모두 입력하세요.'
     if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(id), password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(id), password: toAuthPassword(password) })
       if (error) return errorMessage(error.code, error.status)
       set({ user: toLoginId(data.user.email) })
       return null
