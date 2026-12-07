@@ -1,6 +1,6 @@
 # 개발요청서(PRD) — 급여 대장 예외 큐 웹앱
 
-- 문서 버전: v0.2 (Step 0 승인, Step 1·2 완료 — 구현 중 확정된 인터페이스 반영)
+- 문서 버전: v1.0 (Step 0~7 완료 — 완료 기준 6개 모두 확인, 단위 테스트 192개 통과)
 - 작성일: 2026-12-07
 - 저장 위치: 앱 저장소 루트 `PRD.md` (`C:\Users\ETNERS\Desktop\저장폴더\payroll-exception-queue\PRD.md`)
 
@@ -13,7 +13,8 @@
 | 아키텍처 | **브라우저 전용 SPA** (Vite + React + TypeScript). 백엔드 없음 | 요청 본문 원칙 "모든 데이터 처리는 브라우저 안에서만", "서버·DB 하지 말 것" |
 | Flask / SQLite | **사용하지 않음** | 요청 서두의 "Flask 기반 / SQLite"와 본문 원칙이 충돌 → 2026-12-07 사용자 확인 결과 "브라우저 전용"으로 확정 |
 | 저장소 | 브라우저 IndexedDB (자체 경량 래퍼, 추가 라이브러리 없음) | 원칙 2-3 |
-| 앱 소스 위치(제안) | `C:\Users\ETNERS\Desktop\저장폴더\payroll-exception-queue\` | Step 0 승인 시 확정 |
+| 앱 소스 위치 | `C:\Users\ETNERS\Desktop\저장폴더\payroll-exception-queue\` (git 저장소, 이 문서 포함) | Step 0 승인 시 확정 |
+| "주민세" 열 이름 | **차단하지 않음** (`주민세`, `지방소득세(주민세)`는 식별번호 열로 보지 않음) | 세금 항목 이름일 뿐 식별번호가 아님 → 2026-12-07 사용자 확인 |
 
 ---
 
