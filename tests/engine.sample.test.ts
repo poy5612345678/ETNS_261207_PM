@@ -52,7 +52,7 @@ beforeAll(() => {
 
 describe('샘플 대조', () => {
   it('모든 규칙이 실행됨 (건너뜀 없음)', () => {
-    expect(result.ruleRuns.map((r) => r.status)).toEqual(Array(6).fill('ran'))
+    expect(result.ruleRuns.map((r) => r.status)).toEqual(Array(8).fill('ran'))
   })
 
   it('심은 오류 15건을 빠짐없이 검출', () => {

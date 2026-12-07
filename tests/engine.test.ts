@@ -33,9 +33,9 @@ describe('규칙 엔진', () => {
     expect(r.exceptions.find((e) => e.key === 'B')).toBeUndefined()
   })
 
-  it('규칙 실행 정보는 R1~R6 순서로 모두 담긴다', () => {
+  it('규칙 실행 정보는 R1~R8 순서로 모두 담긴다', () => {
     expect(run(prev, curr).ruleRuns.map((x) => [x.ruleId, x.status, x.hitCount])).toEqual([
-      ['R1', 'ran', 1], ['R2', 'ran', 0], ['R3', 'ran', 2], ['R4', 'ran', 0], ['R5', 'ran', 1], ['R6', 'ran', 0],
+      ['R1', 'ran', 1], ['R2', 'ran', 0], ['R3', 'ran', 2], ['R4', 'ran', 0], ['R5', 'ran', 1], ['R6', 'ran', 0], ['R7', 'ran', 0], ['R8', 'ran', 0],
     ])
   })
 

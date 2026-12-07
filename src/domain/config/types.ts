@@ -31,6 +31,8 @@ export interface RuleSettings {
   r1: { threshold: number; highThreshold: number }
   /** R3·R4 공제 허용오차(원) */
   deductionTolerance: number
+  /** R8 월 비과세 한도(원) */
+  nonTaxableLimit: number
   rounding: Rounding
 }
 

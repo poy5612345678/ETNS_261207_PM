@@ -17,9 +17,10 @@ export const DEFAULT_YEAR_2026: YearConfig = {
 }
 
 export const DEFAULT_RULE_SETTINGS: RuleSettings = {
-  enabled: { R1: true, R2: true, R3: true, R4: true, R5: true, R6: true },
+  enabled: { R1: true, R2: true, R3: true, R4: true, R5: true, R6: true, R7: true, R8: true },
   r1: { threshold: 0.2, highThreshold: 0.5 },
   deductionTolerance: 1_000,
+  nonTaxableLimit: 200_000, // 식대 비과세 월 한도
   rounding: 'floor10',
 }
 

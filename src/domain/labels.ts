@@ -26,6 +26,8 @@ export const RULE_NAMES: Record<RuleId, string> = {
   R4: '건강·장기요양·고용보험 공제 불일치',
   R5: '인원 변동',
   R6: '데이터 품질',
+  R7: '지급·공제 계산 정합성',
+  R8: '비과세 한도 초과',
 }
 
-export const RULE_IDS: RuleId[] = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']
+export const RULE_IDS: RuleId[] = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']

@@ -17,10 +17,15 @@ export interface RowInput {
   longTermCare?: number | null
   employment?: number | null
   monthlyHours?: number | null
+  overtimePay?: number | null
+  otherAllowance?: number | null
+  incomeTax?: number | null
+  localIncomeTax?: number | null
+  netPay?: number | null
 }
 
 /** 정상 공제가 들어간 기본 행 (총지급액 3,200,000, 비과세 200,000 → 과세 3,000,000) */
-export const NORMAL: Record<Exclude<keyof RowInput, 'empNo' | 'name' | 'dept'>, number> = {
+export const NORMAL: Record<'basePay' | 'grossPay' | 'nonTaxable' | 'pension' | 'health' | 'longTermCare' | 'employment' | 'monthlyHours', number> = {
   basePay: 2_800_000,
   grossPay: 3_200_000,
   nonTaxable: 200_000,

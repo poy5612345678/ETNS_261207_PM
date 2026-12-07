@@ -1,6 +1,7 @@
 import { deleteDatabase } from '@/lib/db'
 import { useNewsStore } from './newsStore'
 import { useQueueStore } from './queueStore'
+import { useCloseStore } from './closeStore'
 import { useReviewStore } from './reviewStore'
 import { useSessionStore } from './sessionStore'
 import { useSettingsStore } from './settingsStore'
@@ -18,6 +19,7 @@ export async function clearAllData(): Promise<void> {
   await new Promise((r) => setTimeout(r, 50))
   await deleteDatabase()
   useReviewStore.getState().reset()
+  useCloseStore.getState().reset()
   useSessionStore.getState().clearAll()
   useSettingsStore.getState().clearAll()
   useNewsStore.setState({ lastSeen: null, seenBaseline: undefined })

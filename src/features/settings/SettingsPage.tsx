@@ -22,6 +22,8 @@ const RULE_DESC: Record<RuleId, string> = {
   R4: '건강보험·장기요양·고용보험 공제액이 계산값과 다른지',
   R5: '전월에만 있거나 당월에만 있는 직원(퇴사·입사)',
   R6: '사번 중복, 필수 값 빈칸, 음수 금액',
+  R7: '지방소득세 = 소득세 × 10%, 총지급액 = 지급 항목 합계, 실수령액이 총지급액 − 공제보다 많지 않은지',
+  R8: '비과세 합계가 월 한도(식대 등)를 넘는지',
 }
 
 const ROUNDING_OPTIONS: { value: Rounding; label: string }[] = [
@@ -214,6 +216,12 @@ function RulesSection({ draft, editDraft, issueAt }: { draft: AppSettings; editD
               />
             </div>
 
+            {id === 'R8' && (
+              <Labeled htmlFor={fieldId('rules.nonTaxableLimit')} label="월 비과세 한도 (식대 20만 원 + 다른 비과세 항목)">
+                <NumberField id={fieldId('rules.nonTaxableLimit')} kind="won" unit="원" value={r.nonTaxableLimit} issue={issueAt.get('rules.nonTaxableLimit')}
+                  onChange={(v) => editDraft((d) => { d.rules.nonTaxableLimit = v ?? NaN; return d })} />
+              </Labeled>
+            )}
             {id === 'R1' && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Labeled htmlFor={fieldId('rules.r1.threshold')} label="점검 기준 (변동률 초과 시 확인)">
@@ -231,7 +239,7 @@ function RulesSection({ draft, editDraft, issueAt }: { draft: AppSettings; editD
       </ul>
 
       <div className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">
-        <p className="text-sm font-medium sm:col-span-2">공제 점검 공통 (R3·R4)</p>
+        <p className="text-sm font-medium sm:col-span-2">공제 점검 공통 (R3·R4·R7)</p>
         <Labeled htmlFor={fieldId('rules.deductionTolerance')} label="허용오차 (차이가 이 금액 이하면 통과)">
           <NumberField id={fieldId('rules.deductionTolerance')} kind="won" unit="원" value={r.deductionTolerance} issue={issueAt.get('rules.deductionTolerance')}
             onChange={(v) => editDraft((d) => { d.rules.deductionTolerance = v ?? NaN; return d })} />

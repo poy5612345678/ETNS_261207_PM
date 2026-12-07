@@ -7,8 +7,10 @@ import { r3Pension } from './r3-pension'
 import { r4Insurance } from './r4-insurance'
 import { r5Headcount } from './r5-headcount'
 import { r6Quality } from './r6-quality'
+import { r7Consistency } from './r7-consistency'
+import { r8NonTaxable } from './r8-non-taxable'
 
-export const RULES: readonly Rule[] = [r1Change, r2MinWage, r3Pension, r4Insurance, r5Headcount, r6Quality]
+export const RULES: readonly Rule[] = [r1Change, r2MinWage, r3Pension, r4Insurance, r5Headcount, r6Quality, r7Consistency, r8NonTaxable]
 
 export interface RunInput {
   prev: PayrollSheet
@@ -31,7 +33,7 @@ export interface RunResult {
   changeRates: ChangeRateEntry[]
 }
 
-const RULE_ORDER: Record<RuleId, number> = { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 }
+const RULE_ORDER: Record<RuleId, number> = { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6, R7: 7, R8: 8 }
 
 /** 규칙 실행 + 직원별 1행 병합. 입력을 변경하지 않는 순수 함수 */
 export function runRules({ prev, curr, settings, year }: RunInput): RunResult {

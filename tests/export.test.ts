@@ -62,7 +62,7 @@ describe('엑셀 파일', () => {
   const wb = XLSX.read(XLSX.write(buildWorkbook(buildExportBook(src, reviews, now)), { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' })
 
   it('시트 3개: 예외 목록 / 요약 / 규칙별 결과', () => {
-    expect(wb.SheetNames).toEqual(['예외 목록', '요약', '규칙별 결과'])
+    expect(wb.SheetNames).toEqual(['예외 목록', '요약', '규칙별 결과', '감사 기록'])
   })
 
   it('예외 목록 머리글에 원인·메모·처리 시간이 있고, 행 수가 예외 수와 같다', () => {
@@ -85,7 +85,7 @@ describe('엑셀 파일', () => {
     expect(summary['처리 상태: 승인']).toBe(1)
     expect(summary['적용 연도']).toBe('2026년')
     const rules = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['규칙별 결과']!)
-    expect(rules.map((x) => x['규칙'])).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6'])
+    expect(rules.map((x) => x['규칙'])).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8'])
     expect(rules.find((x) => x['규칙'] === 'R2')!['걸린 직원']).toBe(1)
   })
 })

@@ -4,8 +4,10 @@ import { Button } from '@/components/ui/button'
 import {
   buildExceptionRows, buildRuleRows, buildSummaryRows, buildExportBook, EXCEPTION_HEADER, exportFileName, localDateTime, type ExportSource,
 } from '@/domain/export'
+import type { CloseRecord } from '@/domain/close'
 import { countStatuses } from '@/domain/summary'
 import { downloadWorkbook } from '@/lib/xlsx'
+import { useCloseStore } from '@/store/closeStore'
 import { useReviewStore } from '@/store/reviewStore'
 import { useSessionStore } from '@/store/sessionStore'
 import { useUiStore } from '@/store/uiStore'
@@ -17,6 +19,8 @@ export function ExportPage() {
   const saved = useSessionStore((s) => s.saved)
   const reviewsHydrated = useReviewStore((s) => s.hydrated)
   const reviews = useReviewStore((s) => s.reviews)
+  const closeRecord = useCloseStore((s) => s.record)
+  const audit = useCloseStore((s) => s.audit)
   const setPage = useUiStore((s) => s.setPage)
   const [announce, setAnnounce] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,7 +53,7 @@ export function ExportPage() {
     setError(null)
     try {
       const name = exportFileName()
-      downloadWorkbook(buildExportBook(src, reviews), name)
+      downloadWorkbook(buildExportBook(src, reviews, new Date(), { record: closeRecord, audit }), name)
       setAnnounce(`${name} 파일을 만들었습니다. 브라우저의 다운로드 폴더를 확인하세요.`)
     } catch {
       setError('엑셀 파일을 만들지 못했습니다. 다시 시도하세요.')
@@ -71,7 +75,9 @@ export function ExportPage() {
               <li><strong className="text-foreground">예외 목록</strong>: 직원 {saved.exceptions.length}명 — 걸린 규칙·이유와 계산식, 상태, 원인, 메모, 처리 시간, 처리 일시</li>
               <li><strong className="text-foreground">요약</strong>: 파일·연도·점검 일시, 심각도·처리 상태별 건수</li>
               <li><strong className="text-foreground">규칙별 결과</strong>: 규칙마다 점검 여부와 걸린 직원 수</li>
+              <li><strong className="text-foreground">감사 기록</strong>: 누가 언제 상태·원인·메모를 바꿨는지, 마감·해제 이력 ({audit.length}건)</li>
             </ul>
+            <p className="text-sm">{closeRecord ? `점검 마감됨 (${localDateTime(closeRecord.closedAt)}) — 확정된 결과입니다.` : '아직 마감 전입니다. 예외 큐에서 모두 처리한 뒤 마감하면 결과가 잠깁니다.'}</p>
             {undecided > 0 && <p className="text-sm text-sev-check">아직 처리하지 않은 {undecided}건도 현재 상태(대기·검토중)로 들어갑니다.</p>}
             <div><Button onClick={onExcel}><Download aria-hidden /> 엑셀 파일 받기</Button></div>
             {error && <p role="alert" className="text-sm text-sev-high">{error}</p>}
@@ -89,15 +95,15 @@ export function ExportPage() {
         <h3 className="text-lg font-semibold text-navy">인쇄 미리보기</h3>
       </div>
 
-      <PrintSummary src={src} reviews={reviews} />
+      <PrintSummary src={src} reviews={reviews} closeRecord={closeRecord} />
     </div>
   )
 }
 
-function PrintSummary({ src, reviews }: { src: ExportSource; reviews: Parameters<typeof buildExceptionRows>[1] }) {
+function PrintSummary({ src, reviews, closeRecord }: { src: ExportSource; reviews: Parameters<typeof buildExceptionRows>[1]; closeRecord: CloseRecord | null }) {
   // 출력 시각: 미리보기를 연 때 한 번 정한다
   const [now] = useState(() => new Date())
-  const summary = buildSummaryRows(src, reviews, now).filter(([k]) => k !== '안내')
+  const summary = buildSummaryRows(src, reviews, now, { record: closeRecord, audit: [] }).filter(([k]) => k !== '안내')
   const rules = buildRuleRows(src.exceptions, src.ruleRuns)
   const rows = buildExceptionRows(src.exceptions, reviews)
   const th = 'border-b-2 border-foreground/70 px-2 py-1.5 text-left font-semibold'

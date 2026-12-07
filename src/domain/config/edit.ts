@@ -7,7 +7,7 @@ import type { AppSettings, Rounding, RuleSettings, YearConfig } from './types'
 export const YEAR_MIN = 2000
 export const YEAR_MAX = 2100
 export const ROUNDINGS: Rounding[] = ['floor10', 'round', 'none']
-const RULE_IDS: RuleId[] = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']
+const RULE_IDS: RuleId[] = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']
 
 export interface SettingsIssue {
   /** 입력칸 위치. 예: 'years.2026.minHourlyWage', 'rules.r1.threshold' */
@@ -101,6 +101,9 @@ export function validateRules(r: RuleSettings): SettingsIssue[] {
   }
   if (!isNum(r.deductionTolerance) || r.deductionTolerance < 0 || !Number.isInteger(r.deductionTolerance)) {
     out.push({ path: 'rules.deductionTolerance', level: 'error', message: '공제 허용오차는 0원 이상의 정수로 입력하세요.' })
+  }
+  if (!isNum(r.nonTaxableLimit) || r.nonTaxableLimit < 0 || !Number.isInteger(r.nonTaxableLimit)) {
+    out.push({ path: 'rules.nonTaxableLimit', level: 'error', message: '비과세 한도는 0원 이상의 정수로 입력하세요.' })
   }
   if (!ROUNDINGS.includes(r.rounding)) {
     out.push({ path: 'rules.rounding', level: 'error', message: '계산값 반올림 방식을 고르세요.' })
@@ -204,6 +207,7 @@ export function restoreSettings(raw: unknown): RestoreResult {
       enabled: Object.fromEntries(RULE_IDS.map((id) => [id, typeof enabledRaw[id] === 'boolean' ? enabledRaw[id] : d.enabled[id]])) as Record<RuleId, boolean>,
       r1: { threshold: numOr(r1.threshold, d.r1.threshold), highThreshold: numOr(r1.highThreshold, d.r1.highThreshold) },
       deductionTolerance: numOr(rules.deductionTolerance, d.deductionTolerance),
+      nonTaxableLimit: numOr(rules.nonTaxableLimit, d.nonTaxableLimit),
       rounding: ROUNDINGS.includes(rules.rounding as Rounding) ? (rules.rounding as Rounding) : d.rounding,
     },
   }

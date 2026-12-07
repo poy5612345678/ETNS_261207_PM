@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button'
 import { DEFAULT_QUERY, filterAndSort } from '@/domain/queueFilter'
 import { countStatuses, STATUS_ORDER } from '@/domain/summary'
 import { cn } from '@/lib/utils'
+import { useCloseStore } from '@/store/closeStore'
 import { useQueueStore } from '@/store/queueStore'
 import { useReviewStore } from '@/store/reviewStore'
 import { useSessionStore } from '@/store/sessionStore'
 import { useUiStore } from '@/store/uiStore'
+import { ClosePanel } from './ClosePanel'
 import { DetailPanel } from './DetailPanel'
 import { QueueTable } from './QueueTable'
 
@@ -21,6 +23,7 @@ export function QueuePage() {
   const reviews = useReviewStore((s) => s.reviews)
   const saveError = useReviewStore((s) => s.saveError)
   const bulkHold = useReviewStore((s) => s.bulkHold)
+  const locked = useCloseStore((s) => s.record != null)
   const query = useQueueStore((s) => s.query)
   const setQuery = useQueueStore((s) => s.setQuery)
   const resetQuery = useQueueStore((s) => s.resetQuery)
@@ -74,6 +77,8 @@ export function QueuePage() {
 
       {saveError && <Alert variant="destructive"><AlertDescription>{saveError}</AlertDescription></Alert>}
 
+      <ClosePanel exceptions={saved.exceptions} />
+
       <div role="group" aria-label="상태별 보기" className="-mb-2 flex flex-wrap gap-1 border-b">
         {(['all', ...STATUS_ORDER] as const).map((st) => {
           const active = query.status === st
@@ -117,7 +122,7 @@ export function QueuePage() {
         )}
         <div className="ml-auto flex items-center gap-3">
           <span className="text-sm text-muted-foreground" aria-live="polite">{rows.length}건 표시{selectedCount ? ` · ${selectedCount}건 선택` : ''}</span>
-          <Button variant="outline" disabled={!selectedCount} onClick={onBulkHold}>
+          <Button variant="outline" disabled={!selectedCount || locked} title={locked ? '마감된 달은 처리 상태를 바꿀 수 없습니다' : undefined} onClick={onBulkHold}>
             <PauseCircle aria-hidden /> {selectedCount ? `선택 ${selectedCount}건 보류` : '선택한 건 보류'}
           </Button>
         </div>

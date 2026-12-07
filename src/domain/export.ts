@@ -1,4 +1,5 @@
 // 내보내기용 표 만들기 (순수 함수). 엑셀 쓰기는 lib/xlsx가 맡는다.
+import { AUDIT_ACTION_LABELS, type AuditEntry, type CloseRecord } from './close'
 import { CAUSE_LABEL, RULE_NAMES, SEVERITY_LABEL, STATUS_LABEL } from './labels'
 import { DEFAULT_QUERY, filterAndSort } from './queueFilter'
 import { duration } from './rules/format'
@@ -81,7 +82,14 @@ export function buildRuleRows(exceptions: ExceptionItem[], ruleRuns: RuleRunInfo
   ])
 }
 
-export function buildSummaryRows(src: ExportSource, reviews: Record<string, ReviewState>, now: Date): Cell[][] {
+/** 마감·감사 기록 (없으면 빈 값) */
+export interface AuditInfo {
+  record: CloseRecord | null
+  audit: AuditEntry[]
+}
+const NO_AUDIT: AuditInfo = { record: null, audit: [] }
+
+export function buildSummaryRows(src: ExportSource, reviews: Record<string, ReviewState>, now: Date, info: AuditInfo = NO_AUDIT): Cell[][] {
   const statuses = countStatuses(src.exceptions, reviews)
   const today = todayStats(reviews, now)
   const bySev = (s: keyof typeof SEVERITY_LABEL) => src.exceptions.filter((e) => e.severity === s).length
@@ -101,12 +109,27 @@ export function buildSummaryRows(src: ExportSource, reviews: Record<string, Revi
     ['처리 상태: 보류', statuses.onHold],
     ['오늘 처리한 건수', today.count],
     ['오늘 평균 처리 시간', today.avgMs == null ? '' : duration(today.avgMs)],
+    ['점검 마감', info.record ? `마감 ${localDateTime(info.record.closedAt)}${info.record.closedBy ? ` · ${info.record.closedBy}` : ''}` : '마감 전'],
     ['안내', '이 파일은 브라우저에서 만들어졌으며 서버로 보내지 않았습니다. 식별번호는 포함되지 않습니다.'],
   ]
 }
 
-/** 엑셀 통합 문서 구성: 예외 목록 / 요약 / 규칙별 결과 */
-export function buildExportBook(src: ExportSource, reviews: Record<string, ReviewState>, now = new Date()): ExportSheet[] {
+const statusOrCause = (v: string | undefined) =>
+  v == null ? '' : (STATUS_LABEL as Record<string, string>)[v] ?? (CAUSE_LABEL as Record<string, string>)[v] ?? v
+
+export const AUDIT_HEADER = ['일시', '사용자', '항목 키', '동작', '변경 전', '변경 후', '내용'] as const
+
+/** 감사 기록 한 줄 = 한 변경. 시간순 */
+export function buildAuditRows(audit: AuditEntry[]): Cell[][] {
+  return [...audit].sort((a, b) => a.at.localeCompare(b.at)).map((e) => {
+    const s = e.detail.summary
+    const note = e.detail.reason ?? (s ? `확인할 직원 ${s.total}명 · 승인 ${s.approved} · 보류 ${s.onHold}` : '')
+    return [localDateTime(e.at), e.actor ?? '', e.itemKey ?? '(전체)', AUDIT_ACTION_LABELS[e.action], statusOrCause(e.detail.from), statusOrCause(e.detail.to), note]
+  })
+}
+
+/** 엑셀 통합 문서 구성: 예외 목록 / 요약 / 규칙별 결과 / 감사 기록 */
+export function buildExportBook(src: ExportSource, reviews: Record<string, ReviewState>, now = new Date(), info: AuditInfo = NO_AUDIT): ExportSheet[] {
   return [
     {
       name: '예외 목록',
@@ -114,13 +137,14 @@ export function buildExportBook(src: ExportSource, reviews: Record<string, Revie
       rows: buildExceptionRows(src.exceptions, reviews),
       widths: [10, 10, 12, 8, 12, 70, 8, 12, 40, 12, 12, 10, 17, 18],
     },
-    { name: '요약', header: ['항목', '값'], rows: buildSummaryRows(src, reviews, now), widths: [20, 60] },
+    { name: '요약', header: ['항목', '값'], rows: buildSummaryRows(src, reviews, now, info), widths: [20, 60] },
     {
       name: '규칙별 결과',
       header: ['규칙', '이름', '점검 여부', '걸린 직원', '높음', '확인', '참고', '비고'],
       rows: buildRuleRows(src.exceptions, src.ruleRuns),
       widths: [6, 30, 22, 10, 6, 6, 6, 60],
     },
+    { name: '감사 기록', header: [...AUDIT_HEADER], rows: buildAuditRows(info.audit), widths: [17, 12, 18, 10, 10, 10, 50] },
   ]
 }
 

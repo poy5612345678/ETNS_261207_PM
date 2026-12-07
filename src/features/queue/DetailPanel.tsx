@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CheckCircle2, Clock, PauseCircle, X } from 'lucide-react'
+import { CheckCircle2, Clock, Lock, PauseCircle, X } from 'lucide-react'
 import { Term } from '@/components/common/Term'
 import { RULE_NAMES, SEVERITY_META, SeverityBadge } from '@/components/common/severity'
 import { CAUSES, CAUSE_LABEL, STATUS_LABEL, StatusBadge } from '@/components/common/status'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { FIELD_LABELS, SEVERITY_RANK, type Cause, type ExceptionItem, type FieldKey, type HistoryEntry, type NumericField, type Severity } from '@/domain/types'
 import { duration, signedPct, won } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useCloseStore } from '@/store/closeStore'
 import { useQueueStore } from '@/store/queueStore'
 import { statusOf, useReviewStore } from '@/store/reviewStore'
 import { useSessionStore } from '@/store/sessionStore'
@@ -194,6 +195,7 @@ function Decision({ itemKey }: { itemKey: string }) {
   const setCause = useReviewStore((s) => s.setCause)
   const commitMemo = useReviewStore((s) => s.commitMemo)
   const decide = useReviewStore((s) => s.decide)
+  const locked = useCloseStore((s) => s.record != null)
   const { take, running, current } = useProcessingTimer(itemKey)
   const [memo, setMemo] = useState(review?.memo ?? '')
   const [done, setDone] = useState<string | null>(null)
@@ -203,6 +205,17 @@ function Decision({ itemKey }: { itemKey: string }) {
     const ms = take()
     decide(itemKey, next, ms)
     setDone(`${STATUS_LABEL[next]} 처리했습니다 (처리 시간 ${duration((review?.activeMs ?? 0) + ms)}).`)
+  }
+
+  if (locked) {
+    return (
+      <div className="space-y-2 border-t bg-muted/30 px-6 py-4 text-sm">
+        <p className="flex items-center gap-2">현재 상태 <StatusBadge status={status} /></p>
+        <p>원인: {review?.cause ? CAUSE_LABEL[review.cause] : '—'}</p>
+        <p className="whitespace-pre-wrap">메모: {review?.memo || '—'}</p>
+        <p className="flex items-center gap-1.5 text-muted-foreground"><Lock className="size-4" aria-hidden /> 마감된 달이라 고칠 수 없습니다. 예외 큐 위의 &lsquo;마감 해제&rsquo;로 풀 수 있습니다.</p>
+      </div>
+    )
   }
 
   return (

@@ -79,6 +79,22 @@ describe('validateSettings', () => {
     expect(paths(s)).toEqual(['error:rules.deductionTolerance', 'warning:rules.enabled'])
   })
 
+  it('비과세 한도는 0 이상 정수', () => {
+    const s = createDefaultSettings()
+    s.rules.nonTaxableLimit = -1
+    expect(paths(s)).toEqual(['error:rules.nonTaxableLimit'])
+  })
+
+  it('비과세 한도가 없는 예전 저장본은 기본값(20만 원)으로 읽고 R7·R8은 켠다', () => {
+    const old = structuredClone(createDefaultSettings()) as unknown as { rules: Record<string, unknown> & { enabled: Record<string, boolean> } }
+    delete old.rules.nonTaxableLimit
+    delete old.rules.enabled.R7
+    delete old.rules.enabled.R8
+    const r = restoreSettings(old)
+    expect(r.warning).toBeNull()
+    expect([r.settings.rules.nonTaxableLimit, r.settings.rules.enabled.R7, r.settings.rules.enabled.R8]).toEqual([200_000, true, true])
+  })
+
   it('연도가 하나도 없으면 오류', () => {
     const s = createDefaultSettings()
     s.years = {}
