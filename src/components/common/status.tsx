@@ -36,7 +36,7 @@ export function RuleBadge({ ruleId }: { ruleId: RuleId }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex items-center rounded border border-input bg-background px-1.5 py-0.5 text-xs font-semibold text-navy">
+        <span className="inline-flex items-center rounded-sm bg-[#5b6470] px-2 py-0.5 text-xs font-semibold text-white">
           {ruleId}<span className="sr-only"> {RULE_NAMES[ruleId]}</span>
         </span>
       </TooltipTrigger>
