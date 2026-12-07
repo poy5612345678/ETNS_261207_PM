@@ -28,3 +28,6 @@ sample/*.xlsx
 
 # Python (app.py 실행기)
 __pycache__/
+
+.vercel
+.env*
