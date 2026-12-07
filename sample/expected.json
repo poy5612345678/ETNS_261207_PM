@@ -1,0 +1,142 @@
+{
+  "generatedFor": {
+    "year": 2026,
+    "prevMonth": "2026-11",
+    "currMonth": "2026-12"
+  },
+  "description": "샘플에 심은 오류 정답지. 규칙 엔진 테스트(tests/engine.sample.test.ts)가 이 파일과 결과를 대조한다.",
+  "counts": {
+    "prevEmployees": 40,
+    "currRows": 42,
+    "plantedEmployees": 15,
+    "normalEmployees": 27
+  },
+  "planted": [
+    {
+      "empNo": "A1001",
+      "name": "안은휘",
+      "ruleId": "R1",
+      "note": "총지급액 +25% (3300000 → 4125000)"
+    },
+    {
+      "empNo": "A1002",
+      "name": "최나빈",
+      "ruleId": "R1",
+      "note": "총지급액 +60% (5190000 → 8304000)"
+    },
+    {
+      "empNo": "A1003",
+      "name": "조아담",
+      "ruleId": "R1",
+      "note": "총지급액 −30% (5070000 → 3549000)"
+    },
+    {
+      "empNo": "A1004",
+      "name": "최바율",
+      "ruleId": "R1",
+      "note": "총지급액 −55% (3880000 → 1746000)"
+    },
+    {
+      "empNo": "A1005",
+      "name": "이마솔",
+      "ruleId": "R2",
+      "note": "시급 환산 9800원 (기본급 2048200 ÷ 209h)"
+    },
+    {
+      "empNo": "A1006",
+      "name": "임은별",
+      "ruleId": "R2",
+      "note": "시급 환산 10100원 (기본급 2110900 ÷ 209h)"
+    },
+    {
+      "empNo": "A1007",
+      "name": "류로봄",
+      "ruleId": "R3",
+      "note": "국민연금 실제 261500 vs 계산 256500 (+5000)"
+    },
+    {
+      "empNo": "A1008",
+      "name": "홍유빈",
+      "ruleId": "R3",
+      "note": "국민연금 실제 235350 vs 계산 240350 (-5000)"
+    },
+    {
+      "empNo": "A1009",
+      "name": "이가담",
+      "ruleId": "R4",
+      "subId": "health",
+      "note": "건강보험 실제 106370 vs 계산 101370 (+5000)"
+    },
+    {
+      "empNo": "A1010",
+      "name": "임도찬",
+      "ruleId": "R4",
+      "subId": "employment",
+      "note": "고용보험 실제 27940 vs 계산 32940 (-5000)"
+    },
+    {
+      "empNo": "A1011",
+      "name": "김도율",
+      "ruleId": "R5",
+      "subId": "left",
+      "note": "전월에만 있음 (퇴사)"
+    },
+    {
+      "empNo": "A1012",
+      "name": "조서슬",
+      "ruleId": "R6",
+      "subId": "dupEmpNo",
+      "note": "당월 같은 사번 2행"
+    },
+    {
+      "empNo": "A1013",
+      "name": "홍은겸",
+      "ruleId": "R6",
+      "subId": "blank",
+      "note": "당월 총지급액 빈칸"
+    },
+    {
+      "empNo": "A1041",
+      "name": "신은란",
+      "ruleId": "R5",
+      "subId": "joined",
+      "note": "당월에만 있음 (신규 입사)"
+    },
+    {
+      "empNo": "A1042",
+      "name": "강재늘",
+      "ruleId": "R5",
+      "subId": "joined",
+      "note": "당월에만 있음 (신규 입사)"
+    }
+  ],
+  "normalEmpNos": [
+    "A1014",
+    "A1015",
+    "A1016",
+    "A1017",
+    "A1018",
+    "A1019",
+    "A1020",
+    "A1021",
+    "A1022",
+    "A1023",
+    "A1024",
+    "A1025",
+    "A1026",
+    "A1027",
+    "A1028",
+    "A1029",
+    "A1030",
+    "A1031",
+    "A1032",
+    "A1033",
+    "A1034",
+    "A1035",
+    "A1036",
+    "A1037",
+    "A1038",
+    "A1039",
+    "A1040"
+  ]
+}

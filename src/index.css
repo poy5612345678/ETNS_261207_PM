@@ -1,0 +1,83 @@
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* 디자인 가이드: 흰 배경, 네이비 제목, 블루 포인트, 회색 보조, 모서리 8px */
+:root {
+  --background: #ffffff;
+  --foreground: #1e293b;        /* slate-800, 흰 배경 대비 14:1 */
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+  --primary: #2f5496;           /* 포인트 블루, 흰 글자 대비 7.4:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #1e293b;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;  /* slate-600, 흰 배경 대비 7.6:1 */
+  --accent: #eef2f8;
+  --accent-foreground: #1f3864;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2f5496;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+
+  --color-navy: #1f3864;
+  --color-brand: #2f5496;
+  /* 심각도: 색 + 아이콘 + 텍스트 병행. 글자색은 흰 배경 대비 4.5:1 이상 */
+  --color-sev-high: #b91c1c;
+  --color-sev-high-bg: #fef2f2;
+  --color-sev-check: #b45309;
+  --color-sev-check-bg: #fffbeb;
+  --color-sev-info: #475569;
+  --color-sev-info-bg: #f1f5f9;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+/* 인쇄: 내보내기 화면의 요약만 A4 가로로 */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html, body { background: #fff !important; }
+  .print-area { font-size: 10.5px; }
+  .print-area thead { display: table-header-group; }
+  .print-area tr { break-inside: avoid; }
+}
