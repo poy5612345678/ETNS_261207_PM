@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Lock, LogIn, ShieldCheck, User } from 'lucide-react'
-import { Wordmark } from '@/components/common/Wordmark'
+import { APP_NAME, Wordmark } from '@/components/common/Wordmark'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/authStore'
 
@@ -15,7 +15,7 @@ export function LoginPage() {
   const pwRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    document.title = '로그인 · 급여 대장 예외 큐'
+    document.title = `로그인 · ${APP_NAME}`
     idRef.current?.focus()
   }, [])
 

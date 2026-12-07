@@ -1,4 +1,5 @@
 import { deleteDatabase } from '@/lib/db'
+import { useNewsStore } from './newsStore'
 import { useQueueStore } from './queueStore'
 import { useReviewStore } from './reviewStore'
 import { useSessionStore } from './sessionStore'
@@ -19,5 +20,6 @@ export async function clearAllData(): Promise<void> {
   useReviewStore.getState().reset()
   useSessionStore.getState().clearAll()
   useSettingsStore.getState().clearAll()
+  useNewsStore.setState({ lastSeen: null, seenBaseline: undefined })
   useUiStore.getState().setPage('upload')
 }

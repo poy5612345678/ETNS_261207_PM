@@ -47,3 +47,17 @@ export function filterAndSort(items: ExceptionItem[], reviews: Record<string, Re
 
 /** 규칙 배지용: 한 직원의 규칙 ID 목록(중복 제거, R1→R6 순) */
 export const ruleIdsOf = (e: ExceptionItem): RuleId[] => [...new Set(e.hits.map((h) => h.ruleId))]
+
+/** 목록에서 한 줄로 보여 줄 대표 사유: 가장 심각한 첫 규칙의 요약 (+ 나머지 개수) */
+export function primaryReason(e: ExceptionItem): { text: string; more: number } {
+  if (!e.hits.length) return { text: '', more: 0 }
+  const top = e.hits.reduce((a, h) => (SEVERITY_RANK[h.severity] > SEVERITY_RANK[a.severity] ? h : a))
+  return { text: top.summary, more: e.hits.length - 1 }
+}
+
+/** 항목 키를 사번과 보조 표기로 나눈다. `A1012#당월12행` → { id: 'A1012', row: '당월 12행' } */
+export function splitKey(key: string): { id: string; row: string | null } {
+  const i = key.indexOf('#')
+  if (i < 0) return { id: key, row: null }
+  return { id: key.slice(0, i), row: key.slice(i + 1).replace(/^(당월|전월)(\d+)/, '$1 $2') }
+}

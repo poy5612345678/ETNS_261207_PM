@@ -5,7 +5,7 @@ import { STATUS_LABEL } from '@/components/common/status'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_QUERY, filterAndSort } from '@/domain/queueFilter'
-import { STATUS_ORDER } from '@/domain/summary'
+import { countStatuses, STATUS_ORDER } from '@/domain/summary'
 import { cn } from '@/lib/utils'
 import { useQueueStore } from '@/store/queueStore'
 import { useReviewStore } from '@/store/reviewStore'
@@ -31,6 +31,7 @@ export function QueuePage() {
   const [announce, setAnnounce] = useState('')
 
   const rows = useMemo(() => (saved ? filterAndSort(saved.exceptions, reviews, query) : []), [saved, reviews, query])
+  const statusCounts = useMemo(() => (saved ? countStatuses(saved.exceptions, reviews) : null), [saved, reviews])
 
   if (!hydrated || !reviewsHydrated) {
     return <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden /> 예외 큐를 불러오는 중…</p>
@@ -65,12 +66,28 @@ export function QueuePage() {
         <div>
           <h2 className="text-2xl font-bold text-navy">예외 큐</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            확인할 직원 {saved.exceptions.length}명 · 행을 누르거나 Enter로 상세를 엽니다. ↑↓로 행 이동, Space로 선택.
+            확인할 직원 {saved.exceptions.length}명 · 행을 누르면 상세가 열립니다
+            <kbd className="ml-2 hidden rounded border bg-muted px-1 text-xs sm:inline" title="↑↓ 행 이동 · Enter 열기 · Space 선택 · Esc 닫기">키보드 ↑↓ Enter Space</kbd>
           </p>
         </div>
       </div>
 
       {saveError && <Alert variant="destructive"><AlertDescription>{saveError}</AlertDescription></Alert>}
+
+      <div role="group" aria-label="상태별 보기" className="-mb-2 flex flex-wrap gap-1 border-b">
+        {(['all', ...STATUS_ORDER] as const).map((st) => {
+          const active = query.status === st
+          const n = st === 'all' ? saved.exceptions.length : statusCounts![st]
+          return (
+            <button key={st} type="button" aria-pressed={active} onClick={() => setQuery({ status: st })}
+              className={cn('relative -mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                active ? 'border-brand-bright text-brand' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+              {st === 'all' ? '전체' : STATUS_LABEL[st]}
+              <span className={cn('rounded-full px-1.5 text-xs num', active ? 'bg-accent text-brand' : 'bg-muted text-muted-foreground')}>{n}</span>
+            </button>
+          )
+        })}
+      </div>
 
       <div className="flex flex-wrap items-end gap-3" role="search" aria-label="예외 검색과 필터">
         <div className="flex flex-col gap-1">
@@ -93,13 +110,6 @@ export function QueuePage() {
           <select id="q-sev" value={query.severity} onChange={(e) => setQuery({ severity: e.target.value as typeof query.severity })} className={selectCls}>
             <option value="all">전체 심각도</option>
             {SEVERITY_ORDER.map((s) => <option key={s} value={s}>{SEVERITY_META[s].label}</option>)}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="q-status" className="text-xs font-medium text-muted-foreground">상태</label>
-          <select id="q-status" value={query.status} onChange={(e) => setQuery({ status: e.target.value as typeof query.status })} className={selectCls}>
-            <option value="all">전체 상태</option>
-            {STATUS_ORDER.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
           </select>
         </div>
         {filtered && (

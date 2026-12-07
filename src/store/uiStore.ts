@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useQueueStore } from './queueStore'
 
-export type Page = 'upload' | 'dashboard' | 'queue' | 'settings' | 'export'
+export type Page = 'upload' | 'dashboard' | 'queue' | 'updates' | 'settings' | 'export'
 
 interface UiState {
   page: Page

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, StickyNote } from 'lucide-react'
 import { SeverityBadge } from '@/components/common/severity'
 import { RuleBadge, StatusBadge } from '@/components/common/status'
-import { ruleIdsOf, type SortKey } from '@/domain/queueFilter'
+import { primaryReason, ruleIdsOf, splitKey, type SortKey } from '@/domain/queueFilter'
 import type { ExceptionItem } from '@/domain/types'
 import { cn } from '@/lib/utils'
 import { useQueueStore } from '@/store/queueStore'
@@ -11,8 +11,8 @@ import { statusOf, useReviewStore } from '@/store/reviewStore'
 const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
   { key: 'employee', label: '직원' },
   { key: 'dept', label: '부서' },
-  { key: 'rules', label: '걸린 규칙' },
   { key: 'severity', label: '심각도' },
+  { key: 'rules', label: '걸린 이유' },
   { key: 'status', label: '상태' },
   { key: null, label: '메모', className: 'w-16 text-center' },
 ]
@@ -62,7 +62,7 @@ export function QueueTable({ rows }: { rows: ExceptionItem[] }) {
 
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[820px] text-sm">
         <caption className="sr-only">예외 큐. 열 제목을 누르면 정렬합니다.</caption>
         <thead className="bg-muted/60 text-left">
           <tr>
@@ -70,7 +70,7 @@ export function QueueTable({ rows }: { rows: ExceptionItem[] }) {
               <input type="checkbox" aria-label="표시된 행 모두 선택" checked={allSelected}
                 ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected }}
                 onChange={() => setSelected(allSelected ? [...selected].filter((k) => !rows.some((r) => r.key === k)) : [...new Set([...selected, ...rows.map((r) => r.key)])])}
-                className="size-4 accent-[#2f5496]" />
+                className="size-4 accent-brand" />
             </th>
             {COLUMNS.map((c) => {
               const active = c.key != null && sort.key === c.key
@@ -106,24 +106,31 @@ export function QueueTable({ rows }: { rows: ExceptionItem[] }) {
                 onKeyDown={(ev) => onRowKey(ev, i, e.key)}
                 onClick={() => { setFocusKey(e.key); openPanel(e.key) }}
                 className={cn(
-                  'cursor-pointer border-t outline-none hover:bg-accent/60 focus-visible:bg-accent focus-visible:shadow-[inset_3px_0_0_#2f5496]',
-                  isOpen && 'bg-accent shadow-[inset_3px_0_0_#2f5496]',
+                  'cursor-pointer border-t outline-none hover:bg-accent/60 focus-visible:bg-accent focus-visible:shadow-[inset_3px_0_0_var(--color-brand-bright)]',
+                  isOpen && 'bg-accent shadow-[inset_3px_0_0_var(--color-brand-bright)]',
                   isSelected && !isOpen && 'bg-accent/40',
                 )}
               >
                 <td className="px-3 py-2.5" onClick={(ev) => ev.stopPropagation()}>
                   <input type="checkbox" tabIndex={-1} checked={isSelected} onChange={() => toggleSelected(e.key)}
-                    aria-label={`${e.name ?? e.key} 선택`} className="size-4 accent-[#2f5496]" />
+                    aria-label={`${e.name ?? e.key} 선택`} className="size-4 accent-brand" />
                 </td>
                 <td className="px-3 py-2.5">
                   <span className="font-medium">{e.name ?? '(이름 없음)'}</span>{' '}
-                  <span className="text-muted-foreground num">{e.key}</span>
+                  <span className="text-muted-foreground num">{splitKey(e.key).id}</span>
+                  {splitKey(e.key).row && (
+                    <span className="ml-1.5 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">중복 · {splitKey(e.key).row}</span>
+                  )}
                 </td>
                 <td className="px-3 py-2.5">{e.dept ?? '—'}</td>
-                <td className="px-3 py-2.5">
-                  <span className="flex flex-wrap gap-1">{ruleIdsOf(e).map((r) => <RuleBadge key={r} ruleId={r} />)}</span>
-                </td>
                 <td className="px-3 py-2.5"><SeverityBadge severity={e.severity} /></td>
+                <td className="max-w-[360px] px-3 py-2.5">
+                  <span className="flex items-center gap-2">
+                    <span className="flex shrink-0 gap-1">{ruleIdsOf(e).map((r) => <RuleBadge key={r} ruleId={r} />)}</span>
+                    <span className="truncate text-muted-foreground" title={primaryReason(e).text}>{primaryReason(e).text}</span>
+                    {primaryReason(e).more > 0 && <span className="shrink-0 text-xs text-muted-foreground">외 {primaryReason(e).more}건</span>}
+                  </span>
+                </td>
                 <td className="px-3 py-2.5"><StatusBadge status={statusOf(reviews, e.key)} /></td>
                 <td className="px-3 py-2.5 text-center">
                   {review?.memo

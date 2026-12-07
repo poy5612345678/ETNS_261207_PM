@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { ClearDataButton } from '@/components/common/ClearDataButton'
-import { Wordmark } from '@/components/common/Wordmark'
+import { APP_NAME, Wordmark } from '@/components/common/Wordmark'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ExportPage } from '@/features/export/ExportPage'
 import { QueuePage } from '@/features/queue/QueuePage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { UpdatesPage } from '@/features/updates/UpdatesPage'
 import { UploadPage } from '@/features/upload/UploadPage'
+import { pendingConfirmed } from '@/domain/config/updates'
+import { countNewSince } from '@/domain/news'
+import { NEWS_POLL_MS, useNewsStore } from '@/store/newsStore'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useReviewStore } from '@/store/reviewStore'
@@ -20,6 +24,7 @@ const NAV: { id: Page; label: string }[] = [
   { id: 'upload', label: '업로드' },
   { id: 'dashboard', label: '요약 대시보드' },
   { id: 'queue', label: '예외 큐' },
+  { id: 'updates', label: '최근 변동 이슈' },
   { id: 'settings', label: '설정' },
   { id: 'export', label: '내보내기' },
 ]
@@ -39,16 +44,44 @@ function AppShell({ user }: { user: string }) {
   const logout = useAuthStore((s) => s.logout)
   const hydrate = useSessionStore((s) => s.hydrate)
   const hydrateReviews = useReviewStore((s) => s.hydrate)
+  const reviews = useReviewStore((s) => s.reviews)
   const hydrateSettings = useSettingsStore((s) => s.hydrate)
   const settingsDirty = useSettingsStore(selectDirty)
+  // 메뉴 배지: 확정됐지만 저장된 설정에 아직 반영하지 않은 변동 수
+  const savedSettings = useSettingsStore((s) => s.settings)
+  const unappliedUpdates = useSettingsStore((s) => s.hydrated) ? pendingConfirmed(savedSettings).length : 0
+  // 메뉴 배지: 아직 결정하지 않은 건(대기·검토중) 수
+  const remaining = useSessionStore((s) => s.saved?.exceptions)?.filter((e) => {
+    const st = reviews[e.key]?.status ?? 'pending'
+    return st === 'pending' || st === 'reviewing'
+  }).length ?? 0
   useEffect(() => { void hydrate(); void hydrateReviews(); void hydrateSettings() }, [hydrate, hydrateReviews, hydrateSettings])
+  // 공식 소식: 처음 한 번, 그 뒤 10분마다, 탭으로 돌아왔을 때 오래됐으면 다시 확인
+  const fetchNews = useNewsStore((s) => s.fetchNews)
+  const loadSeen = useNewsStore((s) => s.loadSeen)
+  useEffect(() => {
+    void loadSeen()
+    void fetchNews()
+    const timer = window.setInterval(() => { if (!document.hidden) void fetchNews() }, NEWS_POLL_MS)
+    const onVisible = () => {
+      const at = useNewsStore.getState().fetchedAt
+      if (!document.hidden && (!at || Date.now() - Date.parse(at) > NEWS_POLL_MS)) void fetchNews()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [fetchNews, loadSeen])
+  const newsItems = useNewsStore((s) => s.items)
+  const newsSeen = useNewsStore((s) => s.lastSeen)
+  const newsSeenLoaded = useNewsStore((s) => s.seenLoaded)
+  const newNews = newsSeenLoaded && page !== 'updates' ? countNewSince(newsItems, newsSeen) : 0
   const [notice, setNotice] = useState('')
+  const goHome = () => { setPage('upload'); window.scrollTo({ top: 0 }) }
 
   // 화면을 바꾸면 탭 제목을 맞추고, 새 화면의 제목으로 포커스를 옮긴다(처음 열 때는 제외)
   const first = useRef(true)
   useEffect(() => {
     const label = NAV.find((n) => n.id === page)?.label
-    document.title = `${label} · 급여 대장 예외 큐`
+    document.title = `${label} · ${APP_NAME}`
     if (first.current) { first.current = false; return }
     requestAnimationFrame(() => {
       const h = document.querySelector<HTMLElement>('main h2')
@@ -65,9 +98,16 @@ function AppShell({ user }: { user: string }) {
       <header className="sticky top-0 z-30 bg-background shadow-[0_2px_8px_rgba(0,0,0,0.06)] print:hidden">
         <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-2">
           <h1 className="text-2xl">
-            <button type="button" onClick={() => setPage('upload')} className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring" aria-label="급여 대장 예외 큐 — 처음 화면으로">
+            {/* 로고를 누르면 홈(첫 화면)으로: 열린 패널은 닫히고 맨 위로 */}
+            <a href="/" aria-label={`${APP_NAME} 홈으로`} title="홈으로"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return // 새 탭 열기는 브라우저에 맡김
+                e.preventDefault()
+                goHome()
+              }}
+              className="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
               <Wordmark />
-            </button>
+            </a>
           </h1>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <p className="hidden items-center gap-1.5 text-muted-foreground lg:flex">
@@ -83,12 +123,12 @@ function AppShell({ user }: { user: string }) {
           </div>
         </div>
         {/* 좁은 화면: 가로 메뉴 */}
-        <SideNav page={page} setPage={setPage} settingsDirty={settingsDirty} className="flex gap-1 overflow-x-auto border-t px-4 md:hidden" horizontal />
+        <SideNav page={page} setPage={setPage} settingsDirty={settingsDirty} remaining={remaining} updates={unappliedUpdates} news={newNews} className="flex gap-1 overflow-x-auto border-t px-4 md:hidden" horizontal />
       </header>
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-1">
         <aside className="hidden w-44 shrink-0 border-r pt-10 md:block print:hidden">
-          <SideNav page={page} setPage={setPage} settingsDirty={settingsDirty} className="sticky top-24 flex flex-col gap-1 pl-6" />
+          <SideNav page={page} setPage={setPage} settingsDirty={settingsDirty} remaining={remaining} updates={unappliedUpdates} news={newNews} className="sticky top-24 flex flex-col gap-1 pl-6" />
         </aside>
 
         <p className="sr-only" role="status" aria-live="polite">{notice}</p>
@@ -104,6 +144,7 @@ function AppShell({ user }: { user: string }) {
           {page === 'upload' && <UploadPage />}
           {page === 'dashboard' && <DashboardPage />}
           {page === 'queue' && <QueuePage />}
+          {page === 'updates' && <UpdatesPage />}
           {page === 'settings' && <SettingsPage />}
           {page === 'export' && <ExportPage />}
         </main>
@@ -112,8 +153,8 @@ function AppShell({ user }: { user: string }) {
   )
 }
 
-function SideNav({ page, setPage, settingsDirty, className, horizontal = false }: {
-  page: Page; setPage(p: Page): void; settingsDirty: boolean; className?: string; horizontal?: boolean
+function SideNav({ page, setPage, settingsDirty, remaining, updates, news, className, horizontal = false }: {
+  page: Page; setPage(p: Page): void; settingsDirty: boolean; remaining: number; updates: number; news: number; className?: string; horizontal?: boolean
 }) {
   return (
     <nav aria-label="주 메뉴" className={className}>
@@ -136,6 +177,21 @@ function SideNav({ page, setPage, settingsDirty, className, horizontal = false }
               <span aria-hidden className={cn('absolute bg-brand-bright', horizontal ? 'inset-x-2 bottom-0 h-0.5' : '-left-6 top-1.5 bottom-1.5 w-1 rounded-r')} />
             )}
             {n.label}
+            {n.id === 'queue' && remaining > 0 && (
+              <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 align-[2px] text-xs font-bold text-white num">
+                {remaining}<span className="sr-only">건 남음</span>
+              </span>
+            )}
+            {n.id === 'updates' && news > 0 && (
+              <span className="ml-1.5 inline-flex items-center rounded-full bg-sev-high px-1.5 align-[2px] text-[11px] font-bold text-white">
+                N<span className="sr-only"> 새 소식 {news}건</span>
+              </span>
+            )}
+            {n.id === 'updates' && updates > 0 && (
+              <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-sev-check px-1.5 align-[2px] text-xs font-bold text-white num">
+                {updates}<span className="sr-only">건 미반영</span>
+              </span>
+            )}
             {n.id === 'settings' && settingsDirty && (
               <><span className="ml-1.5 inline-block size-1.5 rounded-full bg-sev-check align-middle" aria-hidden /><span className="sr-only"> (저장하지 않은 변경 있음)</span></>
             )}

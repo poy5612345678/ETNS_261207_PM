@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
 import { ArrowRight, Clock, FileSpreadsheet, Loader2, Upload } from 'lucide-react'
-import { SeverityBadge, SEVERITY_ORDER } from '@/components/common/severity'
+import { SEVERITY_META, SEVERITY_ORDER } from '@/components/common/severity'
+import { DEFAULT_QUERY, type QueueQuery } from '@/domain/queueFilter'
 import { Button } from '@/components/ui/button'
 import { countStatuses, summarizeRules, todayStats } from '@/domain/summary'
 import { duration } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { useReviewStore } from '@/store/reviewStore'
 import { useSessionStore } from '@/store/sessionStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useQueueStore } from '@/store/queueStore'
 import { useUiStore } from '@/store/uiStore'
 import { RuleCards } from './RuleCards'
 import { StatusDonut } from './StatusDonut'
@@ -19,6 +22,11 @@ export function DashboardPage() {
   const reviews = useReviewStore((s) => s.reviews)
   const currentThreshold = useSettingsStore((s) => s.settings.rules.r1.threshold)
   const setPage = useUiStore((s) => s.setPage)
+  // 대시보드에서 누른 조건으로 예외 큐를 연다 (다른 조건은 초기화)
+  const openQueue = (patch: Partial<Omit<QueueQuery, 'sort'>> = {}) => {
+    useQueueStore.setState({ query: { ...DEFAULT_QUERY, ...patch }, openKey: null })
+    setPage('queue')
+  }
 
   const data = useMemo(() => {
     if (!saved) return null
@@ -61,16 +69,23 @@ export function DashboardPage() {
             {saved.curr.fileName} ↔ {saved.prev.fileName} · {saved.year}년 기준 · {new Date(saved.ranAt).toLocaleString('ko-KR')} 점검
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="심각도별 확인 대상 직원">
-          <span className="text-sm text-muted-foreground">확인할 직원 <strong className="text-foreground num">{saved.exceptions.length}</strong>명</span>
-          {data.bySeverity.map(({ sev, count }) => <SeverityBadge key={sev} severity={sev} count={count} />)}
-          <Button size="sm" onClick={() => setPage('queue')}>예외 큐로 이동 <ArrowRight aria-hidden /></Button>
-        </div>
+        <Button onClick={() => openQueue()}>예외 큐로 이동 <ArrowRight aria-hidden /></Button>
       </div>
 
+      <KpiTiles
+        total={saved.exceptions.length}
+        remaining={data.statuses.pending + data.statuses.reviewing}
+        done={data.statuses.approved + data.statuses.onHold}
+        high={data.bySeverity.find((b) => b.sev === 'high')?.count ?? 0}
+        onOpen={openQueue}
+      />
+
       <section aria-labelledby="rules-title" className="flex flex-col gap-4">
-        <h3 id="rules-title" className="text-lg font-semibold text-navy">점검 항목별 건수</h3>
-        <RuleCards summaries={data.rules} />
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="rules-title" className="text-lg font-semibold text-navy">점검 항목별 건수</h3>
+          <p className="text-sm text-muted-foreground">카드를 누르면 해당 항목만 예외 큐에서 봅니다</p>
+        </div>
+        <RuleCards summaries={data.rules} onOpen={(rule) => openQueue({ rule })} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -109,5 +124,45 @@ export function DashboardPage() {
         </section>
       </div>
     </div>
+  )
+}
+
+/** 상단 핵심 숫자 4개. 누르면 그 조건으로 예외 큐를 연다 */
+function KpiTiles({ total, remaining, done, high, onOpen }: {
+  total: number; remaining: number; done: number; high: number
+  onOpen(patch?: Partial<Omit<QueueQuery, 'sort'>>): void
+}) {
+  const pct = total ? Math.round((done / total) * 100) : 0
+  const HighIcon = SEVERITY_META.high.icon
+  const tiles = [
+    { label: '확인할 직원', value: total, unit: '명', onClick: () => onOpen() },
+    { label: '남은 건 (대기·검토중)', value: remaining, unit: '건', onClick: () => onOpen({ status: 'pending' }), emphasis: remaining > 0 },
+    { label: '심각 건', value: high, unit: '건', onClick: () => onOpen({ severity: 'high' }), icon: high > 0 },
+  ]
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="핵심 지표">
+      {tiles.map((t) => (
+        <li key={t.label}>
+          <button type="button" onClick={t.onClick}
+            className="group flex h-full w-full flex-col gap-1 rounded-lg border bg-card p-4 text-left shadow-xs transition-colors hover:border-brand-bright focus-visible:outline-2 focus-visible:outline-ring">
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              {t.icon && <HighIcon className="size-4 text-sev-high" aria-hidden />}{t.label}
+            </span>
+            <span className={cn('text-3xl font-bold num', t.emphasis ? 'text-brand' : 'text-navy')}>
+              {t.value}<span className="ml-1 text-sm font-normal text-muted-foreground">{t.unit}</span>
+            </span>
+            <span className="text-xs text-muted-foreground group-hover:text-brand">예외 큐에서 보기 →</span>
+          </button>
+        </li>
+      ))}
+      <li className="flex flex-col gap-2 rounded-lg border bg-card p-4 shadow-xs">
+        <span className="text-sm text-muted-foreground">처리 완료율 (승인·보류)</span>
+        <span className="text-3xl font-bold text-navy num">{pct}<span className="ml-0.5 text-sm font-normal text-muted-foreground">%</span></span>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="처리 완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded-full bg-brand-bright" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="text-xs text-muted-foreground num">{done} / {total}건</span>
+      </li>
+    </ul>
   )
 }
