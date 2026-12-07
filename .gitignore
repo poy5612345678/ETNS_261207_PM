@@ -25,3 +25,6 @@ dist-ssr
 
 # 샘플 생성 결과물 (npm run gen:sample 로 재생성)
 sample/*.xlsx
+
+# Python (app.py 실행기)
+__pycache__/
